@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOPC - Senior Subject Selection</title>
+    <style>
+        :root { --blue: #0d47a1; --gold: #fbc02d; --light: #f4f7f6; --dark: #333; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--light); margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .header { text-align: center; border-bottom: 4px solid var(--blue); margin-bottom: 25px; }
+        .id-verify { background: #e3f2fd; padding: 25px; border-radius: 10px; text-align: center; margin-bottom: 20px; }
+        input[type="text"] { width: 80%; padding: 12px; font-size: 16px; border: 2px solid var(--blue); border-radius: 8px; text-align: center; text-transform: uppercase; }
+        .dept-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 20px 0; }
+        .dept-card { border: 2px solid #ddd; padding: 15px; border-radius: 10px; cursor: pointer; text-align: center; font-weight: bold; transition: 0.3s; }
+        .dept-card.active { border-color: var(--blue); background: #e3f2fd; color: var(--blue); }
+        .subject-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .subject-item { padding: 12px; border: 1px solid #eee; border-radius: 6px; display: flex; align-items: center; gap: 10px; background: #fff; }
+        .compulsory { background: #f1f1f1; border-color: #ccc; color: #777; font-style: italic; }
+        .counter-bar { position: sticky; bottom: 20px; background: var(--gold); padding: 15px; border-radius: 50px; text-align: center; font-weight: bold; box-shadow: 0 5px 15px rgba(0,0,0,0.2); margin-top: 30px; }
+        .btn { background: var(--blue); color: white; padding: 15px 30px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 16px; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2 style="color:var(--blue); margin:0;">BOLA OLAT PRIVATE COLLEGE</h2>
+        <p style="margin:5px 0; font-weight: bold; color: #666;">Senior Subject Selection Portal</p>
+    </div>
+
+    <div id="verifyStep" class="id-verify">
+        <label style="display:block; margin-bottom:10px; font-weight: 600;">ENTER SENIOR STUDENT ID</label>
+        <input type="text" id="studentIdInput" placeholder="BOCXXXX">
+        <button class="btn" style="margin-top:15px;" onclick="verifyStudent()">PROCEED</button>
+    </div>
+
+    <div id="selectionForm" class="hidden">
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 5px solid var(--blue);">
+            <div id="studentNameDisplay" style="font-weight: bold; font-size: 18px; color: var(--blue);"></div>
+            <div id="studentClassDisplay" style="color: #666; font-size: 14px;"></div>
+        </div>
+
+        <label><b>1. Select Your Department:</b></label>
+        <div class="dept-grid">
+            <div class="dept-card" onclick="setDept('Science', this)">SCIENCE</div>
+            <div class="dept-card" onclick="setDept('Business', this)">BUSINESS</div>
+            <div class="dept-card" onclick="setDept('Humanities', this)">HUMANITIES</div>
+        </div>
+
+        <div id="subjectSection" class="hidden">
+            <label><b>2. Compulsory Subjects (Already Selected):</b></label>
+            <div class="subject-grid">
+                <div class="subject-item compulsory"><input type="checkbox" checked disabled> English Language</div>
+                <div class="subject-item compulsory"><input type="checkbox" checked disabled> Digital Technology</div>
+                <div class="subject-item compulsory"><input type="checkbox" checked disabled> Mathematics</div>
+                <div class="subject-item compulsory"><input type="checkbox" checked disabled> Citizenship Education</div>
+            </div>
+
+            <label style="display:block; margin-top:20px;"><b>3. Choose Your Departmental Subjects:</b></label>
+            <div id="electiveGrid" class="subject-grid"></div>
+
+            <div id="counterBar" class="counter-bar">
+                Subjects Selected: <span id="totalCount">4</span> (Min: 8 | Max: 9)
+            </div>
+
+            <button id="submitBtn" class="btn" style="margin-top:20px;" disabled onclick="submitSelection()">SUBMIT SELECTION</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // REPLACE THIS WITH YOUR NEW GOOGLE APPS SCRIPT URL
+    const SCRIPT_URL = "YOUR_NEW_DEPLOYMENT_URL_HERE";
+
+    const seniorStudents = {
+        "Senior 1": [{"n": "JOY EKELEDO", "c": "BOC1086"}, {"n": "BADIROT HAMZA", "c": "BOC1037"}, {"n": "ISRAEL IFEANYI", "c": "BOC1048"}, {"n": "FIFUNMI IGBALAJOBI", "c": "BOC1088"}, {"n": "MIRACLE UBILAMA", "c": "BOC1089"}, {"n": "AYOOLA KASUMU", "c": "BOC1053"}, {"n": "DAVID NWEKE", "c": "BOC1057"}, {"n": "IFECHUKWU NWOSU", "c": "BOC1090"}, {"n": "PRECIOUS OGBOCHUKWU", "c": "BOC1064"}, {"n": "ABDULLAHI OGEDE", "c": "BOC1054"}, {"n": "BUSOLA OGUNDELE", "c": "BOC1051"}, {"n": "MOYINOLUWA OGUNYOYE", "c": "BOC1031"}, {"n": "SOMTOCHUKWU OKAFOR", "c": "BOC1047"}, {"n": "DANIEL ONU", "c": "BOC1038"}, {"n": "EMMANUEL OSSAI", "c": "BOC1027"}, {"n": "ESTHER SHOYOYE", "c": "BOC1092"}, {"n": "MOYINOLUWA WHINGAN", "c": "BOC1041"}, {"n": "BRYAN OGUNSHOLA", "c": "BOC1128"}, {"n": "BASIRAT ADEDAPO", "c": "BOC1045"}, {"n": "KUYE ABDULQUDDUS", "c": "BOC1040"}, {"n": "MUNIRAT AGUNBIADE-KOSOKO", "c": "BOC1030"}, {"n": "ABDULLATEEF ALAKA", "c": "BOC1072"}, {"n": "OPEYEMI AKINNIBOSUN", "c": "BOC1171"}, {"n": "ZAINAB NASIRU", "c": "BOC1173"}, {"n": "ABRAHAM EMEKA", "c": "BOC1209"}, {"n": "NIFEMI ADETORO", "c": "BOC1022"}, {"n": "LEKAN BABATUNDE", "c": "BOC1029"}, {"n": "UMAR BALOGUN", "c": "BOC1039"}, {"n": "NOJIAT DAWODU", "c": "BOC1043"}, {"n": "HABEEB DAUDA", "c": "BOC1052"}, {"n": "FATHIA AJAYI", "c": "BOC1083"}, {"n": "ENIOLA AKINRINMADE", "c": "BOC1084"}, {"n": "DEBORAH BABATIMILEYIN", "c": "BOC1085"}, {"n": "GODSWILL JAMES", "c": "BOC1236"}, {"n": "SHAMSONDEEN ODUGUWA", "c": "BOC1238"}, {"n": "WALIYAH MUSA", "c": "BOC1243"}, {"n": "CHIDINMA OGUGUA", "c": "BOC1244"}, {"n": "TAOFEEK OLUDAISI", "c": "BOC1245"}, {"n": "AL-AMEEN  DAWODU", "c": "BOC1253"}, {"n": "OLUWAPAMILERIN IGE", "c": "BOC1254"}, {"n": "SEMILORE MUSEDIK", "c": "BOC1262"}, {"n": "ALIYAH OLADEJI", "c": "BOC1266"}, {"n": "TEMILOLUWA KASALI", "c": "BOC1269"}, {"n": "ROFIAT ADENEKAN", "c": "BOC1275"}],
+        "Senior 2": [{"n": "ADEMOLA ADEAGBO", "c": "BOC997"}, {"n": "MOHAMMED ADEBAYO", "c": "BOC1082"}, {"n": "AYOMIDE ADELANWA", "c": "BOC1093"}, {"n": "MOJOLA ADEYEMO", "c": "BOC1004"}, {"n": "AYOMIKUN AKINMOYE", "c": "BOC1025"}, {"n": "BOLUWATIFE BALOGUN", "c": "BOC1018"}, {"n": "JABACHIMMA CHUKWU", "c": "BOC1079"}, {"n": "GRACE EKELEDO", "c": "BOC1087"}, {"n": "TIMILEYIN FOLORUNSHO", "c": "BOC1063"}, {"n": "BAZEET HAMZA", "c": "BOC999"}, {"n": "MALIK LAWAL", "c": "BOC1077"}, {"n": "JOSHUA OLAJIDE", "c": "BOC1060"}, {"n": "BOLUWATIFE OLANIRAN", "c": "BOC1036"}, {"n": "EMMANUEL OYEKOLA", "c": "BOC1006"}, {"n": "SAHEED AGUNBIADE-KOSOKO", "c": "BOC1017"}, {"n": "DIVINE OKIKE", "c": "BOC1148"}, {"n": "IREMIDE MUSEDIK", "c": "BOC1174"}, {"n": "ABDULKHALIQ OLADELE", "c": "BOC1175"}, {"n": "HAMEED OSENI", "c": "BOC1177"}, {"n": "JOSHUA KUFO", "c": "BOC1178"}, {"n": "IFEDAYO ILESANMI", "c": "BOC1179"}, {"n": "SOPHIA OKONKWO", "c": "BOC1182"}, {"n": "EMMANUEL AMEH", "c": "BOC1191"}, {"n": "FATHIA YUSSUF", "c": "BOC1208"}, {"n": "MICHEL UMOH", "c": "BOC1210"}, {"n": "HABEEB ALADE", "c": "BOC1219"}, {"n": "OPEYEMI FASHANU", "c": "BOC1233"}, {"n": "DAVID KOLADE", "c": "BOC1250"}, {"n": "AISHA BELLO", "c": "BOC1255"}, {"n": "ENIOLA ADEWUNMI", "c": "BOC1268"}],
+        "Senior 3": [{"n": "LAWRENCE ABASINEDUHE", "c": "BOC1044"}, {"n": "KAYODE ADEBIYI", "c": "BOC988"}, {"n": "OLUWANIFEMI ADESHINA", "c": "BOC1076"}, {"n": "OYINKANSOLA AKANNI", "c": "BOC1075"}, {"n": "TIMILEHIN AKINMUTIMI", "c": "BOC1074"}, {"n": "CONFIDENCE MONYE", "c": "BOC1073"}, {"n": "CHIAMAKA NWAJIOBIEME", "c": "BOC979"}, {"n": "OLAJIDE ODUGUWA", "c": "BOC986"}, {"n": "AYOMIDE OMOBUWA", "c": "BOC980"}, {"n": "EMMANUEL ONUDINMA", "c": "BOC1005"}, {"n": "AYOMIDE TAIWO", "c": "BOC983"}, {"n": "MELODY UFONDU", "c": "BOC992"}, {"n": "EMMANUEL YUSUF", "c": "BOC1019"}, {"n": "ALIYAH AKINDE", "c": "BOC1112"}, {"n": "CECILIA MICHAEL", "c": "BOC1133"}, {"n": "SAMUEL OGUNYOYE", "c": "BOC1134"}, {"n": "DANIEL RUNSEWE", "c": "BOC1125"}, {"n": "ONYEKACHUKWU NNAMDI", "c": "BOC1130"}, {"n": "OLUWAFIKAYOMI BADEJO", "c": "BOC1137"}, {"n": "MUBARAK ARIGBABUWO", "c": "BOC1140"}, {"n": "AWOMODU OKIKIOLA", "c": "BOC1146"}, {"n": "TAWA ADEKOYA", "c": "BOC1081"}, {"n": "PECULIAR OYEBANJI", "c": "BOC1213"}, {"n": "IREMIDE OGUNTAYO", "c": "BOC1224"}]
+    };
+
+    const subjectsByDept = {
+        "Science": ["Biology", "Geography", "Chemistry", "Physics", "Further Mathematics", "Agriculture Science"],
+        "Business": ["Economics", "Financial Accounting", "Commerce"],
+        "Humanities": ["Literature In English", "Yoruba", "Government", "Christian Religious Studies", "Islamic Studies"]
+    };
+
+    let currentUser = null;
+    let selectedDept = "";
+
+    function verifyStudent() {
+        const id = document.getElementById('studentIdInput').value.trim().toUpperCase();
+        for (let cls in seniorStudents) {
+            let found = seniorStudents[cls].find(s => s.c === id);
+            if (found) {
+                currentUser = { ...found, class: cls };
+                document.getElementById('verifyStep').classList.add('hidden');
+                document.getElementById('selectionForm').classList.remove('hidden');
+                document.getElementById('studentNameDisplay').innerText = currentUser.n;
+                document.getElementById('studentClassDisplay').innerText = "Class: " + currentUser.class;
+                return;
+            }
+        }
+        alert("Student ID not found in Senior database.");
+    }
+
+    function setDept(dept, el) {
+        selectedDept = dept;
+        document.querySelectorAll('.dept-card').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        
+        const grid = document.getElementById('electiveGrid');
+        grid.innerHTML = "";
+        
+        subjectsByDept[dept].forEach(sub => {
+            grid.innerHTML += `
+                <div class="subject-item">
+                    <input type="checkbox" class="subj-check" value="${sub}" onchange="updateCounter()"> ${sub}
+                </div>`;
+        });
+        
+        document.getElementById('subjectSection').classList.remove('hidden');
+        updateCounter();
+    }
+
+    function updateCounter() {
+        const checked = document.querySelectorAll('.subj-check:checked').length;
+        const total = checked + 4; // 4 Compulsory
+        document.getElementById('totalCount').innerText = total;
+        
+        const bar = document.getElementById('counterBar');
+        const btn = document.getElementById('submitBtn');
+
+        if (total >= 8 && total <= 9) {
+            bar.style.background = "#c8e6c9";
+            btn.disabled = false;
+        } else {
+            bar.style.background = "#fbc02d";
+            btn.disabled = true;
+        }
+
+        // Disable unchecked boxes if total is already 9
+        document.querySelectorAll('.subj-check:not(:checked)').forEach(cb => {
+            cb.disabled = (total >= 9);
+        });
+    }
+
+    async function submitSelection() {
+        if(!confirm("Submit these subjects? You cannot change them later.")) return;
+        
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.innerText = "PROCESSING...";
+
+        const chosen = Array.from(document.querySelectorAll('.subj-check:checked')).map(cb => cb.value);
+        const allSubjects = ["English Language", "Digital Technology", "Mathematics", "Citizenship Education", ...chosen];
+
+        try {
+            await fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: JSON.stringify({
+                    id: currentUser.c,
+                    name: currentUser.n,
+                    class: currentUser.class,
+                    dept: selectedDept,
+                    subjects: allSubjects.join(", ")
+                })
+            });
+            alert("Subject Selection Successful!");
+            location.reload();
+        } catch (e) {
+            alert("Connection error. Try again.");
+            btn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>
